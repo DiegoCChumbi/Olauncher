@@ -54,6 +54,7 @@ dependencies {
     implementation libs.core.ktx
     implementation libs.appcompat
     implementation libs.recyclerview
+    implementation libs.viewpager2
 
     // Android lifecycle
     implementation libs.lifecycle.extensions
@@ -69,4 +70,5 @@ dependencies {
     implementation libs.material
 
     testImplementation libs.junit
+    testImplementation libs.json
 }

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/primaryShadeDarkColor"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingHorizontal="32dp">
+
+    <TextView
+        android:id="@+id/tvAppLabel"
+        style="@style/TextLarge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        tools:text="Instagram" />
+
+    <TextView
+        android:id="@+id/tvMindfulPrompt"
+        style="@style/TextSmall"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:alpha="0.75"
+        android:gravity="center"
+        tools:text="Take a breath before opening Instagram" />
+
+    <TextView
+        android:id="@+id/tvCountdown"
+        style="@style/TextDefault"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="36dp"
+        android:fontFamily="sans-serif-light"
+        android:textSize="@dimen/time_size"
+        tools:text="5" />
+
+    <TextView
+        android:id="@+id/btnGoBack"
+        style="@style/TextMedium"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="40dp"
+        android:background="@drawable/rounded_rect_shade_color"
+        android:paddingHorizontal="28dp"
+        android:paddingVertical="12dp"
+        android:text="@string/go_back" />
+
+    <TextView
+        android:id="@+id/btnOpenAnyway"
+        style="@style/TextSmall"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:alpha="0.35"
+        android:enabled="false"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="10dp"
+        android:text="@string/open_anyway" />
+
+</LinearLayout>

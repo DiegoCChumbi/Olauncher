@@ -78,6 +78,9 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         checkAdminPermission()
 
         binding.homeAppsNum.text = prefs.homeAppsNum.toString()
+        (binding.homeAppsNum.parent as? View)?.visibility = View.GONE
+        (binding.swipeLeftApp.parent as? View)?.visibility = View.GONE
+        (binding.swipeRightApp.parent as? View)?.visibility = View.GONE
         populateProMessage()
         populateKeyboardText()
         populateScreenTimeOnOff()

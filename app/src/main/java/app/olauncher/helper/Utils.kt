@@ -37,6 +37,7 @@ import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
 import app.olauncher.BuildConfig
 import app.olauncher.R
+import app.olauncher.data.AppCategory
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
@@ -62,6 +63,20 @@ fun Context.showToast(message: String?, duration: Int = Toast.LENGTH_SHORT) {
 
 fun Context.showToast(stringResource: Int, duration: Int = Toast.LENGTH_SHORT) {
     Toast.makeText(this, getString(stringResource), duration).show()
+}
+
+fun mapApplicationCategory(appInfo: ApplicationInfo): AppCategory {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return AppCategory.OTHER
+    return when (appInfo.category) {
+        ApplicationInfo.CATEGORY_SOCIAL -> AppCategory.SOCIAL
+        ApplicationInfo.CATEGORY_VIDEO,
+        ApplicationInfo.CATEGORY_AUDIO,
+        ApplicationInfo.CATEGORY_IMAGE -> AppCategory.ENTERTAINMENT
+        ApplicationInfo.CATEGORY_GAME -> AppCategory.GAMES
+        ApplicationInfo.CATEGORY_NEWS -> AppCategory.NEWS
+        ApplicationInfo.CATEGORY_PRODUCTIVITY -> AppCategory.PRODUCTIVITY
+        else -> AppCategory.OTHER
+    }
 }
 
 suspend fun getAppsList(
@@ -101,7 +116,8 @@ suspend fun getAppsList(
                             appPackage = app.applicationInfo.packageName,
                             activityClassName = app.componentName.className,
                             isNew = (System.currentTimeMillis() - app.firstInstallTime) < Constants.ONE_HOUR_IN_MILLIS,
-                            user = profile
+                            user = profile,
+                            category = mapApplicationCategory(app.applicationInfo)
                         )
 
                         // if the current app is not OLauncher

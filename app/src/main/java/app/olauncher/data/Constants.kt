@@ -5,6 +5,7 @@ object Constants {
     object Key {
         const val FLAG = "flag"
         const val RENAME = "rename"
+        const val FOLDER_ID = "folder_id"
     }
 
     object Dialog {
@@ -77,6 +78,23 @@ object Constants {
     const val FLAG_SET_CLOCK_APP = 13
     const val FLAG_SET_CALENDAR_APP = 14
     const val FLAG_SET_SCREEN_TIME_APP = 15
+    const val FLAG_ADD_HOME_APP = 16
+    const val FLAG_ADD_FOLDER_APP = 17
+
+    const val APPWIDGET_HOST_ID = 1024
+
+    object ClockFormat {
+        const val SYSTEM = 0
+        const val H12 = 1
+        const val H24 = 2
+    }
+
+    object ClockWeight {
+        const val THIN = 0
+        const val LIGHT = 1
+        const val REGULAR = 2
+        const val MEDIUM = 3
+    }
 
     const val REQUEST_CODE_ENABLE_ADMIN = 666
     const val REQUEST_CODE_LAUNCHER_SELECTOR = 678

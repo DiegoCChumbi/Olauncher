@@ -19,6 +19,8 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
+import app.olauncher.data.HomeItem
+import app.olauncher.data.HomeItemsRepository
 import app.olauncher.data.Prefs
 import app.olauncher.helper.SingleLiveEvent
 import app.olauncher.helper.WallpaperWorker
@@ -43,9 +45,14 @@ import java.util.concurrent.TimeUnit
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val appContext by lazy { application.applicationContext }
     private val prefs = Prefs(appContext)
+    private val homeRepo = HomeItemsRepository(prefs)
 
     val firstOpen = MutableLiveData<Boolean>()
     val refreshHome = MutableLiveData<Boolean>()
+    val homeItems = MutableLiveData<List<HomeItem>>()
+    val currentHomePage = MutableLiveData(0)
+    val returnToHomePage = SingleLiveEvent<Unit?>()
+    val clockConfigUpdated = SingleLiveEvent<Unit?>()
     val toggleDateTime = MutableLiveData<Unit>()
     val updateSwipeApps = MutableLiveData<Any>()
     val appList = MutableLiveData<List<AppModel>?>()
@@ -66,17 +73,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val showDialog = SingleLiveEvent<String>()
     val checkForMessages = SingleLiveEvent<Unit?>()
     val resetLauncherLiveData = SingleLiveEvent<Unit?>()
+    val mindfulDelayRequest = SingleLiveEvent<AppModel.App>()
+    var pendingMindfulApp: AppModel.App? = null
     // Home button for recents feature disabled
     // val showRecentApps = SingleLiveEvent<Unit?>()
 
-    fun selectedApp(appModel: AppModel, flag: Int) {
+    fun selectedApp(appModel: AppModel, flag: Int, folderId: String? = null) {
         if (appModel is AppModel.PrivateSpaceHeader) return
         when (flag) {
             Constants.FLAG_LAUNCH_APP -> {
                 when (appModel) {
                     is AppModel.PinnedShortcut -> launchShortcut(appModel)
-                    is AppModel.App ->
-                        launchApp(appModel.appPackage, appModel.activityClassName, appModel.user)
+                    is AppModel.App -> {
+                        if (prefs.mindfulDelayApps.contains(appModel.appPackage)) {
+                            pendingMindfulApp = appModel
+                            mindfulDelayRequest.value = appModel
+                        } else {
+                            launchApp(appModel.appPackage, appModel.activityClassName, appModel.user)
+                        }
+                    }
 
                     else -> {}
                 }
@@ -84,7 +99,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             Constants.FLAG_HIDDEN_APPS -> {
                 if (appModel is AppModel.App) {
-                    launchApp(appModel.appPackage, appModel.activityClassName, appModel.user)
+                    if (prefs.mindfulDelayApps.contains(appModel.appPackage)) {
+                        pendingMindfulApp = appModel
+                        mindfulDelayRequest.value = appModel
+                    } else {
+                        launchApp(appModel.appPackage, appModel.activityClassName, appModel.user)
+                    }
+                }
+            }
+
+            Constants.FLAG_ADD_HOME_APP -> {
+                toHomeAppItem(appModel)?.let { item ->
+                    homeItems.value = homeRepo.addApp(item)
+                }
+            }
+
+            Constants.FLAG_ADD_FOLDER_APP -> {
+                val targetFolderId = folderId ?: return
+                toHomeAppItem(appModel)?.let { item ->
+                    homeItems.value = homeRepo.addAppToFolder(targetFolderId, item)
                 }
             }
 
@@ -103,6 +136,74 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             Constants.FLAG_SET_CALENDAR_APP -> saveCalendarApp(appModel)
             Constants.FLAG_SET_SCREEN_TIME_APP -> saveScreenTimeApp(appModel)
         }
+    }
+
+    fun loadHomeItems() {
+        homeItems.value = homeRepo.loadItems()
+    }
+
+    fun createHomeFolder(name: String, iconKey: String?) {
+        homeItems.value = homeRepo.createFolder(name, iconKey)
+    }
+
+    fun updateHomeFolder(folderId: String, name: String, iconKey: String?) {
+        homeItems.value = homeRepo.updateFolder(folderId, name, iconKey)
+    }
+
+    fun renameHomeItem(itemId: String, newLabel: String, folderId: String? = null) {
+        homeItems.value = homeRepo.renameItem(itemId, newLabel, folderId)
+    }
+
+    fun removeHomeItem(itemId: String, folderId: String? = null) {
+        homeItems.value = homeRepo.removeItem(itemId, folderId)
+    }
+
+    fun moveHomeItem(itemId: String, delta: Int) {
+        homeItems.value = homeRepo.moveItem(itemId, delta)
+    }
+
+    fun reorderHomeItems(orderedIds: List<String>) {
+        homeItems.value = homeRepo.reorderItems(orderedIds)
+    }
+
+    fun launchAppBypassingDelay(appModel: AppModel.App) {
+        pendingMindfulApp = null
+        launchApp(appModel.appPackage, appModel.activityClassName, appModel.user)
+    }
+
+    fun toggleMindfulDelayApp(packageName: String): Boolean {
+        val current = prefs.mindfulDelayApps
+        val added = if (current.contains(packageName)) {
+            current.remove(packageName)
+            false
+        } else {
+            current.add(packageName)
+            true
+        }
+        prefs.mindfulDelayApps = current
+        return added
+    }
+
+    private fun toHomeAppItem(appModel: AppModel): HomeItem.AppItem? = when (appModel) {
+        is AppModel.App -> HomeItem.AppItem(
+            label = appModel.appLabel,
+            packageName = appModel.appPackage,
+            activityClassName = appModel.activityClassName,
+            userString = appModel.user.toString(),
+            isShortcut = false,
+            shortcutId = ""
+        )
+
+        is AppModel.PinnedShortcut -> HomeItem.AppItem(
+            label = appModel.appLabel,
+            packageName = appModel.appPackage,
+            activityClassName = null,
+            userString = appModel.user.toString(),
+            isShortcut = true,
+            shortcutId = appModel.shortcutId
+        )
+
+        is AppModel.PrivateSpaceHeader -> null
     }
 
     private fun launchShortcut(appModel: AppModel.PinnedShortcut) {

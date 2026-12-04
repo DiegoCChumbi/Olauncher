@@ -32,6 +32,7 @@ import app.olauncher.helper.isDarkThemeOn
 import app.olauncher.helper.isDaySince
 import app.olauncher.helper.isDefaultLauncher
 import app.olauncher.helper.OlDialog
+import app.olauncher.helper.LauncherAppWidgetHost
 import app.olauncher.helper.isEinkDisplay
 import app.olauncher.helper.isOlauncherDefault
 import app.olauncher.helper.isSystemAnimationsDisabled
@@ -88,9 +89,12 @@ class MainActivity : AppCompatActivity() {
 
         val onBackPressedCallback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                // Back never leaves the home screen; elsewhere it pops the nav stack
-                if (navController.currentDestination?.id != R.id.mainFragment)
+                // Back never leaves the home screen; on secondary pages it returns to page 0; elsewhere it pops the nav stack
+                if (navController.currentDestination?.id != R.id.mainFragment) {
                     navController.popBackStack()
+                } else if ((viewModel.currentHomePage.value ?: 0) != 0) {
+                    viewModel.returnToHomePage.call()
+                }
             }
         }
         onBackPressedDispatcher.addCallback(this, onBackPressedCallback)
@@ -127,6 +131,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        LauncherAppWidgetHost.getInstance(this).startListening()
         restartLauncherOrCheckTheme()
     }
 
@@ -168,6 +173,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         isResumed = false
+        try {
+            LauncherAppWidgetHost.getInstance(this).stopListening()
+        } catch (_: Exception) {
+        }
         backToHomeScreen()
         super.onStop()
     }
@@ -205,6 +214,14 @@ class MainActivity : AppCompatActivity() {
                 resetLauncherViaFakeActivity()
             else
                 showLauncherSelector(Constants.REQUEST_CODE_LAUNCHER_SELECTOR)
+        }
+        viewModel.mindfulDelayRequest.observe(this) {
+            if (navController.currentDestination?.id != R.id.mindfulDelayFragment) {
+                try {
+                    navController.navigate(R.id.mindfulDelayFragment)
+                } catch (_: Exception) {
+                }
+            }
         }
         viewModel.checkForMessages.observe(this) {
             checkForMessages()
@@ -348,6 +365,7 @@ class MainActivity : AppCompatActivity() {
         messageDialog?.dismiss()
         if (navController.currentDestination?.id != R.id.mainFragment)
             navController.popBackStack(R.id.mainFragment, false)
+        viewModel.returnToHomePage.call()
     }
 
     private fun setPlainWallpaper() {

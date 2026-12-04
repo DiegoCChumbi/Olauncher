@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import app.olauncher.R
+import app.olauncher.data.AppCategory
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.databinding.AdapterAppDrawerBinding
@@ -63,6 +64,7 @@ class AppDrawerAdapter(
     private var isBangSearch = false
     private var autoLaunchedQuery: String? = null
     var allowAutoLaunch = true
+    var selectedCategory: AppCategory = AppCategory.ALL
     private val appFilter = createAppFilter()
     private val myUserHandle = android.os.Process.myUserHandle()
 
@@ -126,6 +128,11 @@ class AppDrawerAdapter(
         }
     }
 
+    fun setCategoryFilter(category: AppCategory, currentQuery: CharSequence?) {
+        selectedCategory = category
+        filter.filter(currentQuery)
+    }
+
     override fun getFilter(): Filter = this.appFilter
 
     private fun createAppFilter(): Filter {
@@ -134,10 +141,21 @@ class AppDrawerAdapter(
                 isBangSearch = charSearch?.startsWith("!") ?: false
                 autoLaunch = allowAutoLaunch && (charSearch?.startsWith(" ")?.not() ?: true)
 
-                val appFilteredList = (if (charSearch.isNullOrBlank()) appsList
-                else appsList.filter { app ->
-                    app !is AppModel.PrivateSpaceHeader && appLabelMatches(app.appLabel, charSearch)
-                } as MutableList<AppModel>)
+                val queryBlank = charSearch.isNullOrBlank()
+                val appFilteredList = if (queryBlank && selectedCategory == AppCategory.ALL) {
+                    appsList
+                } else {
+                    appsList.filter { app ->
+                        if (app is AppModel.PrivateSpaceHeader) return@filter false
+                        if (app.appPackage.isEmpty()) return@filter false
+                        val matchesCategory = when (selectedCategory) {
+                            AppCategory.ALL -> true
+                            else -> app is AppModel.App && app.category == selectedCategory
+                        }
+                        val matchesQuery = queryBlank || appLabelMatches(app.appLabel, charSearch)
+                        matchesCategory && matchesQuery
+                    } as MutableList<AppModel>
+                }
 
                 val filterResults = FilterResults()
                 filterResults.values = appFilteredList
@@ -163,6 +181,7 @@ class AppDrawerAdapter(
         autoLaunchedQuery = null
         try {
             if (itemCount == 1
+                && !query.isNullOrBlank()
                 && autoLaunch
                 && isBangSearch.not()
                 && flag == Constants.FLAG_LAUNCH_APP

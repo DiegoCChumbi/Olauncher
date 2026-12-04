@@ -1,6 +1,7 @@
 package app.olauncher.ui
 
 import android.content.Context
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
@@ -11,8 +12,10 @@ import android.view.ViewGroup
 import android.view.animation.AnimationUtils
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.InputMethodManager
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.widget.SearchView
+import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -20,11 +23,14 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.RecyclerView.Recycler
 import app.olauncher.MainViewModel
 import app.olauncher.R
+import app.olauncher.data.AppCategory
 import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.FragmentAppDrawerBinding
 import app.olauncher.helper.deletePinnedShortcut
+import app.olauncher.helper.dpToPx
+import app.olauncher.helper.getColorFromAttr
 import app.olauncher.helper.hideKeyboard
 import app.olauncher.helper.isEinkDisplay
 import app.olauncher.helper.isSystemAnimationsDisabled
@@ -46,6 +52,7 @@ class AppDrawerFragment : BaseFragment() {
 
     private var flag = Constants.FLAG_LAUNCH_APP
     private var canRename = false
+    private var folderId: String? = null
     private var currentAppList: List<AppModel>? = null
     private var currentPrivateSpaceApps: List<AppModel>? = null
     private var currentPrivateSpaceLocked: Boolean = true
@@ -70,6 +77,7 @@ class AppDrawerFragment : BaseFragment() {
         arguments?.let {
             flag = it.getInt(Constants.Key.FLAG, Constants.FLAG_LAUNCH_APP)
             canRename = it.getBoolean(Constants.Key.RENAME, false)
+            folderId = it.getString(Constants.Key.FOLDER_ID)
         }
 
         initViews()
@@ -82,7 +90,10 @@ class AppDrawerFragment : BaseFragment() {
     private fun initViews() {
         if (flag == Constants.FLAG_HIDDEN_APPS)
             binding.search.queryHint = getString(R.string.hidden_apps)
-        else if (flag in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_CALENDAR_APP)
+        else if (flag in Constants.FLAG_SET_HOME_APP_1..Constants.FLAG_SET_CALENDAR_APP ||
+            flag == Constants.FLAG_ADD_HOME_APP ||
+            flag == Constants.FLAG_ADD_FOLDER_APP
+        )
             binding.search.queryHint = "Please select an app"
         try {
             searchTextView = binding.search.findViewById(R.id.search_src_text)
@@ -151,7 +162,7 @@ class AppDrawerFragment : BaseFragment() {
             flag,
             prefs.appLabelAlignment,
             appClickListener = { appModel ->
-                viewModel.selectedApp(appModel, flag)
+                viewModel.selectedApp(appModel, flag, folderId)
                 if (flag == Constants.FLAG_LAUNCH_APP || flag == Constants.FLAG_HIDDEN_APPS)
                     findNavController().popBackStack(R.id.mainFragment, false)
                 else
@@ -304,7 +315,92 @@ class AppDrawerFragment : BaseFragment() {
         }
 
         adapter.setAppList(combined)
+        updateCategoryChips(apps)
         adapter.filter.filter(binding.search.query)
+    }
+
+    private fun updateCategoryChips(apps: List<AppModel>) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || flag == Constants.FLAG_HIDDEN_APPS) {
+            binding.categoryScroll.isVisible = false
+            return
+        }
+
+        val presentCategories = apps.filterIsInstance<AppModel.App>()
+            .map { it.category }
+            .toSet()
+
+        val ordered = listOf(
+            AppCategory.SOCIAL,
+            AppCategory.ENTERTAINMENT,
+            AppCategory.GAMES,
+            AppCategory.NEWS,
+            AppCategory.PRODUCTIVITY,
+            AppCategory.OTHER
+        ).filter { presentCategories.contains(it) }
+
+        val hasRealCategories = ordered.any { it != AppCategory.OTHER }
+        if (!hasRealCategories) {
+            binding.categoryScroll.isVisible = false
+            return
+        }
+
+        val chipsToShow = listOf(AppCategory.ALL) + ordered
+        if (!chipsToShow.contains(adapter.selectedCategory)) {
+            adapter.selectedCategory = AppCategory.ALL
+        }
+
+        binding.categoryScroll.isVisible = true
+        binding.categoryChipsContainer.removeAllViews()
+
+        val ctx = requireContext()
+        val textColor = ctx.getColorFromAttr(R.attr.primaryColor)
+        val padH = 14.dpToPx()
+        val padV = 6.dpToPx()
+        val marginEnd = 8.dpToPx()
+
+        val chipViews = mutableListOf<Pair<AppCategory, TextView>>()
+        fun refreshChipStyles() {
+            chipViews.forEach { (cat, tv) ->
+                val selected = cat == adapter.selectedCategory
+                tv.setBackgroundResource(
+                    if (selected) R.drawable.bg_category_chip_selected else R.drawable.bg_category_chip
+                )
+                tv.alpha = if (selected) 1.0f else 0.7f
+                tv.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            }
+        }
+
+        chipsToShow.forEach { category ->
+            val tv = TextView(ctx).apply {
+                text = getCategoryLabel(category)
+                textSize = 13f
+                setTextColor(textColor)
+                setPadding(padH, padV, padH, padV)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    this.marginEnd = marginEnd
+                }
+                setOnClickListener {
+                    adapter.setCategoryFilter(category, binding.search.query)
+                    refreshChipStyles()
+                }
+            }
+            chipViews.add(category to tv)
+            binding.categoryChipsContainer.addView(tv)
+        }
+        refreshChipStyles()
+    }
+
+    private fun getCategoryLabel(category: AppCategory): String = when (category) {
+        AppCategory.ALL -> getString(R.string.cat_all)
+        AppCategory.SOCIAL -> getString(R.string.cat_social)
+        AppCategory.ENTERTAINMENT -> getString(R.string.cat_entertainment)
+        AppCategory.GAMES -> getString(R.string.cat_games)
+        AppCategory.NEWS -> getString(R.string.cat_news)
+        AppCategory.PRODUCTIVITY -> getString(R.string.cat_productivity)
+        AppCategory.OTHER -> getString(R.string.cat_other)
     }
 
     private fun initClickListeners() {

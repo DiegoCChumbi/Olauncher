@@ -3,6 +3,16 @@ package app.olauncher.data
 import android.os.UserHandle
 import java.text.CollationKey
 
+enum class AppCategory {
+    ALL,
+    SOCIAL,
+    ENTERTAINMENT,
+    GAMES,
+    NEWS,
+    PRODUCTIVITY,
+    OTHER,
+}
+
 sealed class AppModel : Comparable<AppModel> {
     abstract val appLabel: String
     abstract val key: CollationKey?
@@ -17,6 +27,7 @@ sealed class AppModel : Comparable<AppModel> {
         val activityClassName: String?,
         override val isNew: Boolean = false,
         override val user: UserHandle,
+        val category: AppCategory = AppCategory.OTHER,
     ) : AppModel()
 
     data class PinnedShortcut(

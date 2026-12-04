@@ -67,7 +67,7 @@ internal open class OnSwipeTouchListener(c: Context?) : OnTouchListener {
                 delay(Constants.LONG_PRESS_DELAY_MS)
                 withContext(Dispatchers.Main) {
                     if (isActive && longPressOn)
-                        onLongClick()
+                        onLongClick(e.x, e.y)
                 }
             }
             super.onLongPress(e)
@@ -103,6 +103,9 @@ internal open class OnSwipeTouchListener(c: Context?) : OnTouchListener {
     open fun onSwipeUp() {}
     open fun onSwipeDown() {}
     open fun onLongClick() {}
+    open fun onLongClick(x: Float, y: Float) {
+        onLongClick()
+    }
     open fun onDoubleClick() {}
     open fun onTripleClick() {}
     open fun onClick() {}

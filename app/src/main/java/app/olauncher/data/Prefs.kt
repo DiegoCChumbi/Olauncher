@@ -118,6 +118,20 @@ class Prefs(context: Context) {
     private val SHORTCUT_ID_SWIPE_RIGHT = "SHORTCUT_ID_SWIPE_RIGHT"
     private val IS_SHORTCUT_SWIPE_RIGHT = "IS_SHORTCUT_SWIPE_RIGHT"
 
+    private val SHOW_CLOCK = "SHOW_CLOCK"
+    private val SHOW_DATE = "SHOW_DATE"
+    private val SHOW_BATTERY = "SHOW_BATTERY"
+    private val SHOW_SCREEN_TIME = "SHOW_SCREEN_TIME"
+    private val CLOCK_FORMAT = "CLOCK_FORMAT"
+    private val CLOCK_SIZE_SCALE = "CLOCK_SIZE_SCALE"
+    private val CLOCK_FONT_WEIGHT = "CLOCK_FONT_WEIGHT"
+    private val CLOCK_ALIGNMENT = "CLOCK_ALIGNMENT"
+    private val HOME_ITEMS_JSON = "HOME_ITEMS_JSON"
+    private val HOME_ITEMS_MIGRATED = "HOME_ITEMS_MIGRATED"
+    private val WIDGETS_JSON = "WIDGETS_JSON"
+    private val MINDFUL_DELAY_APPS = "MINDFUL_DELAY_APPS"
+    private val MINDFUL_DELAY_SECONDS = "MINDFUL_DELAY_SECONDS"
+
     private val prefs: SharedPreferences = context.getSharedPreferences(PREFS_FILENAME, 0)
 
     var firstOpen: Boolean
@@ -644,4 +658,56 @@ class Prefs(context: Context) {
     fun getAppRenameLabel(appPackage: String): String = prefs.getString(appPackage, "").toString()
 
     fun setAppRenameLabel(appPackage: String, renameLabel: String) = prefs.edit { putString(appPackage, renameLabel) }
+
+    var showClock: Boolean
+        get() = prefs.getBoolean(SHOW_CLOCK, true)
+        set(value) = prefs.edit { putBoolean(SHOW_CLOCK, value).apply() }
+
+    var showDate: Boolean
+        get() = prefs.getBoolean(SHOW_DATE, true)
+        set(value) = prefs.edit { putBoolean(SHOW_DATE, value).apply() }
+
+    var showBattery: Boolean
+        get() = prefs.getBoolean(SHOW_BATTERY, true)
+        set(value) = prefs.edit { putBoolean(SHOW_BATTERY, value).apply() }
+
+    var showScreenTime: Boolean
+        get() = prefs.getBoolean(SHOW_SCREEN_TIME, true)
+        set(value) = prefs.edit { putBoolean(SHOW_SCREEN_TIME, value).apply() }
+
+    var clockFormat: Int
+        get() = prefs.getInt(CLOCK_FORMAT, Constants.ClockFormat.SYSTEM)
+        set(value) = prefs.edit { putInt(CLOCK_FORMAT, value).apply() }
+
+    var clockSizeScale: Float
+        get() = prefs.getFloat(CLOCK_SIZE_SCALE, 1.0f)
+        set(value) = prefs.edit { putFloat(CLOCK_SIZE_SCALE, value).apply() }
+
+    var clockFontWeight: Int
+        get() = prefs.getInt(CLOCK_FONT_WEIGHT, Constants.ClockWeight.LIGHT)
+        set(value) = prefs.edit { putInt(CLOCK_FONT_WEIGHT, value).apply() }
+
+    var clockAlignment: Int
+        get() = prefs.getInt(CLOCK_ALIGNMENT, Gravity.START)
+        set(value) = prefs.edit { putInt(CLOCK_ALIGNMENT, value).apply() }
+
+    var homeItemsJson: String
+        get() = prefs.getString(HOME_ITEMS_JSON, "").orEmpty()
+        set(value) = prefs.edit { putString(HOME_ITEMS_JSON, value).apply() }
+
+    var homeItemsMigrated: Boolean
+        get() = prefs.getBoolean(HOME_ITEMS_MIGRATED, false)
+        set(value) = prefs.edit { putBoolean(HOME_ITEMS_MIGRATED, value).apply() }
+
+    var widgetsJson: String
+        get() = prefs.getString(WIDGETS_JSON, "").orEmpty()
+        set(value) = prefs.edit { putString(WIDGETS_JSON, value).apply() }
+
+    var mindfulDelayApps: MutableSet<String>
+        get() = prefs.getStringSet(MINDFUL_DELAY_APPS, emptySet())?.toMutableSet() ?: mutableSetOf()
+        set(value) = prefs.edit { putStringSet(MINDFUL_DELAY_APPS, value.toSet()).apply() }
+
+    var mindfulDelaySeconds: Int
+        get() = prefs.getInt(MINDFUL_DELAY_SECONDS, 5)
+        set(value) = prefs.edit { putInt(MINDFUL_DELAY_SECONDS, value).apply() }
 }
