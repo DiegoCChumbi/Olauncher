@@ -53,9 +53,29 @@
 
     </style>
 
-    <!-- Applied over AppTheme when bold font is enabled -->
+    <!-- Applied over AppTheme according to selected font -->
     <style name="BoldFontOverlay">
         <item name="mainFontFamily">sans-serif</item>
+    </style>
+
+    <style name="FontThinOverlay">
+        <item name="mainFontFamily">sans-serif-thin</item>
+    </style>
+
+    <style name="FontMediumOverlay">
+        <item name="mainFontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="FontCondensedOverlay">
+        <item name="mainFontFamily">sans-serif-condensed</item>
+    </style>
+
+    <style name="FontMonospaceOverlay">
+        <item name="mainFontFamily">monospace</item>
+    </style>
+
+    <style name="FontSerifOverlay">
+        <item name="mainFontFamily">serif</item>
     </style>
 
     <style name="WindowAnimationTransition">
@@ -75,6 +95,7 @@
     </style>
 
     <style name="TextDefault" parent="@android:style/TextAppearance.Large">
+        <item name="android:fontFamily">?attr/mainFontFamily</item>
         <item name="android:textColor">@drawable/text_colors_default</item>
         <item name="android:textColorHint">?attr/primaryColorTrans80</item>
         <item name="android:shadowColor">?attr/primaryTextShadowColor</item>

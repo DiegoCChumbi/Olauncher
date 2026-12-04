@@ -43,6 +43,7 @@ import app.olauncher.helper.rateApp
 import app.olauncher.helper.setPlainWallpaper
 import app.olauncher.helper.shareApp
 import app.olauncher.helper.OlDialog
+import app.olauncher.helper.showClockCustomizeDialog
 import app.olauncher.helper.showPopupMenu
 import app.olauncher.helper.showStatusBar
 import app.olauncher.helper.showToast
@@ -80,7 +81,6 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.homeAppsNum.text = prefs.homeAppsNum.toString()
         (binding.homeAppsNum.parent as? View)?.visibility = View.GONE
         (binding.swipeLeftApp.parent as? View)?.visibility = View.GONE
-        (binding.swipeRightApp.parent as? View)?.visibility = View.GONE
         populateProMessage()
         populateKeyboardText()
         populateScreenTimeOnOff()
@@ -119,10 +119,15 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
             R.id.dailyWallpaper -> toggleDailyWallpaperUpdate()
             R.id.alignment -> showAlignmentMenu(view)
             R.id.statusBar -> toggleStatusBar()
-            R.id.dateTime -> showDateTimeMenu(view)
+            R.id.dateTime -> {
+                requireContext().showClockCustomizeDialog(prefs) {
+                    populateDateTime()
+                    viewModel.clockConfigUpdated.call()
+                }
+            }
             R.id.appThemeText -> showAppThemeMenu(view, showSystem = false)
             R.id.textSizeValue -> showTextSizeDialog()
-            R.id.boldFont -> toggleBoldFont()
+            R.id.boldFont -> showFontMenu(view)
 
             R.id.swipeLeftApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_LEFT_APP)
             R.id.swipeRightApp -> showAppListIfEnabled(Constants.FLAG_SET_SWIPE_RIGHT_APP)
@@ -365,13 +370,13 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
     }
 
     private fun populateDateTime() {
-        binding.dateTime.text = getString(
-            when (prefs.dateTimeVisibility) {
-                Constants.DateTime.DATE_ONLY -> R.string.date
-                Constants.DateTime.ON -> R.string.on
-                else -> R.string.off
-            }
-        )
+        binding.dateTime.text = when {
+            !prefs.showClock && !prefs.showDate -> getString(R.string.off)
+            !prefs.showClock && prefs.showDate -> getString(R.string.date)
+            prefs.clockFormat == Constants.ClockFormat.H12 -> getString(R.string.clock_format_12h)
+            prefs.clockFormat == Constants.ClockFormat.H24 -> getString(R.string.clock_format_24h)
+            else -> getString(R.string.on)
+        }
     }
 
     private fun showHiddenApps() {
@@ -584,14 +589,42 @@ class SettingsFragment : BaseFragment(), View.OnClickListener, View.OnLongClickL
         binding.textSizeValue.text = formatScale(prefs.textSizeScale)
     }
 
-    private fun toggleBoldFont() {
-        prefs.boldFont = !prefs.boldFont
-        populateBoldFont()
-        requireActivity().recreate()
+    private fun showFontMenu(view: View) {
+        val fonts = listOf(
+            Constants.FontFamily.LIGHT to R.string.weight_light,
+            Constants.FontFamily.THIN to R.string.weight_thin,
+            Constants.FontFamily.REGULAR to R.string.weight_regular,
+            Constants.FontFamily.MEDIUM to R.string.weight_medium,
+            Constants.FontFamily.CONDENSED to R.string.font_condensed,
+            Constants.FontFamily.MONOSPACE to R.string.font_monospace,
+            Constants.FontFamily.SERIF to R.string.font_serif,
+        )
+        view.showPopupMenu(
+            configure = { menu ->
+                fonts.forEach { (id, labelRes) ->
+                    menu.add(0, id, 0, labelRes)
+                }
+            },
+            onItemClick = { item ->
+                prefs.fontFamily = item.itemId
+                prefs.boldFont = item.itemId == Constants.FontFamily.REGULAR || item.itemId == Constants.FontFamily.MEDIUM
+                populateBoldFont()
+                requireActivity().recreate()
+            }
+        )
     }
 
     private fun populateBoldFont() {
-        binding.boldFont.text = getString(if (prefs.boldFont) R.string.on else R.string.off)
+        val labelRes = when (prefs.fontFamily) {
+            Constants.FontFamily.THIN -> R.string.weight_thin
+            Constants.FontFamily.REGULAR -> R.string.weight_regular
+            Constants.FontFamily.MEDIUM -> R.string.weight_medium
+            Constants.FontFamily.CONDENSED -> R.string.font_condensed
+            Constants.FontFamily.MONOSPACE -> R.string.font_monospace
+            Constants.FontFamily.SERIF -> R.string.font_serif
+            else -> R.string.weight_light
+        }
+        binding.boldFont.text = getString(labelRes)
     }
 
     private fun populateScreenTimeOnOff() {

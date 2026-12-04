@@ -96,6 +96,16 @@ object Constants {
         const val MEDIUM = 3
     }
 
+    object FontFamily {
+        const val LIGHT = 0
+        const val THIN = 1
+        const val REGULAR = 2
+        const val MEDIUM = 3
+        const val CONDENSED = 4
+        const val MONOSPACE = 5
+        const val SERIF = 6
+    }
+
     const val REQUEST_CODE_ENABLE_ADMIN = 666
     const val REQUEST_CODE_LAUNCHER_SELECTOR = 678
 

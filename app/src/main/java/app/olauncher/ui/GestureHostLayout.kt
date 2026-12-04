@@ -22,6 +22,8 @@ class GestureHostLayout @JvmOverloads constructor(
 
     var onSwipeUp: (() -> Unit)? = null
     var onSwipeDown: (() -> Unit)? = null
+    var onSwipeRight: (() -> Unit)? = null
+    var canTriggerSwipeRight: () -> Boolean = { false }
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val swipeThresholdPx = (72 * resources.displayMetrics.density)
@@ -29,6 +31,7 @@ class GestureHostLayout @JvmOverloads constructor(
     private var downX = 0f
     private var downY = 0f
     private var interceptingVertical = false
+    private var interceptingHorizontalRight = false
     private var gestureHandled = false
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
@@ -37,11 +40,14 @@ class GestureHostLayout @JvmOverloads constructor(
                 downX = ev.x
                 downY = ev.y
                 interceptingVertical = false
+                interceptingHorizontalRight = false
                 gestureHandled = false
             }
 
             MotionEvent.ACTION_MOVE -> {
-                if (interceptingVertical || ev.pointerCount > 1) return interceptingVertical
+                if (interceptingVertical || interceptingHorizontalRight || ev.pointerCount > 1) {
+                    return interceptingVertical || interceptingHorizontalRight
+                }
                 val dx = ev.x - downX
                 val dy = ev.y - downY
                 if (abs(dy) > touchSlop && abs(dy) > abs(dx) * 1.25f) {
@@ -56,11 +62,15 @@ class GestureHostLayout @JvmOverloads constructor(
                         interceptingVertical = true
                         return true
                     }
+                } else if (dx > touchSlop && abs(dx) > abs(dy) * 1.25f && canTriggerSwipeRight()) {
+                    interceptingHorizontalRight = true
+                    return true
                 }
             }
 
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 interceptingVertical = false
+                interceptingHorizontalRight = false
                 gestureHandled = false
             }
         }
@@ -81,6 +91,13 @@ class GestureHostLayout @JvmOverloads constructor(
                         onSwipeDown?.invoke()
                         return true
                     }
+                } else if (interceptingHorizontalRight && !gestureHandled) {
+                    val dx = event.x - downX
+                    if (dx > swipeThresholdPx) {
+                        gestureHandled = true
+                        onSwipeRight?.invoke()
+                        return true
+                    }
                 }
             }
 
@@ -92,18 +109,25 @@ class GestureHostLayout @JvmOverloads constructor(
                     } else if (dy > swipeThresholdPx * 0.6f) {
                         onSwipeDown?.invoke()
                     }
+                } else if (interceptingHorizontalRight && !gestureHandled) {
+                    val dx = event.x - downX
+                    if (dx > swipeThresholdPx * 0.6f) {
+                        onSwipeRight?.invoke()
+                    }
                 }
                 interceptingVertical = false
+                interceptingHorizontalRight = false
                 gestureHandled = false
                 return true
             }
 
             MotionEvent.ACTION_CANCEL -> {
                 interceptingVertical = false
+                interceptingHorizontalRight = false
                 gestureHandled = false
             }
         }
-        return super.onTouchEvent(event) || interceptingVertical
+        return super.onTouchEvent(event) || interceptingVertical || interceptingHorizontalRight
     }
 
     private fun canChildScrollVertically(view: View, x: Float, y: Float, direction: Int): Boolean {

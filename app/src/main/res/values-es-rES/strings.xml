@@ -221,4 +221,8 @@
     <string name="go_back">Volver</string>
     <string name="open_anyway">Abrir igualmente</string>
     <string name="search_apps_hint">Buscar aplicaciones…</string>
+    <string name="font_style">Fuente</string>
+    <string name="font_condensed">Condensada</string>
+    <string name="font_monospace">Monoespaciada</string>
+    <string name="font_serif">Serif</string>
 </resources><!-- Spanish -->

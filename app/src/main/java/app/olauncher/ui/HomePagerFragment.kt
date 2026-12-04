@@ -12,11 +12,14 @@ import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import app.olauncher.MainViewModel
 import app.olauncher.R
+import app.olauncher.data.AppModel
 import app.olauncher.data.Constants
 import app.olauncher.data.Prefs
 import app.olauncher.databinding.FragmentHomePagerBinding
 import app.olauncher.helper.expandNotificationDrawer
+import app.olauncher.helper.getUserHandleFromString
 import app.olauncher.helper.hideStatusBar
+import app.olauncher.helper.openDialerApp
 import app.olauncher.helper.showStatusBar
 
 class HomePagerFragment : BaseFragment() {
@@ -72,6 +75,47 @@ class HomePagerFragment : BaseFragment() {
         }
         binding.gestureHost.onSwipeDown = {
             expandNotificationDrawer(requireContext())
+        }
+        binding.gestureHost.canTriggerSwipeRight = {
+            binding.viewPager.currentItem == 0
+        }
+        binding.gestureHost.onSwipeRight = {
+            openSwipeRightApp()
+        }
+    }
+
+    private fun openSwipeRightApp() {
+        if (!prefs.swipeRightEnabled) return
+        val appName = prefs.appNameSwipeRight
+        val packageName = prefs.appPackageSwipeRight
+        if (appName.isEmpty() || packageName.isEmpty()) {
+            openDialerApp(requireContext())
+            return
+        }
+        if (prefs.isShortcutSwipeRight && prefs.shortcutIdSwipeRight.isNotEmpty()) {
+            viewModel.selectedApp(
+                AppModel.PinnedShortcut(
+                    shortcutId = prefs.shortcutIdSwipeRight,
+                    appLabel = appName,
+                    user = getUserHandleFromString(requireContext(), prefs.appUserSwipeRight),
+                    key = null,
+                    appPackage = packageName,
+                    isNew = false,
+                ),
+                Constants.FLAG_LAUNCH_APP
+            )
+        } else {
+            viewModel.selectedApp(
+                AppModel.App(
+                    appLabel = appName,
+                    key = null,
+                    appPackage = packageName,
+                    activityClassName = prefs.appActivityClassNameRight,
+                    isNew = false,
+                    user = getUserHandleFromString(requireContext(), prefs.appUserSwipeRight),
+                ),
+                Constants.FLAG_LAUNCH_APP
+            )
         }
     }
 

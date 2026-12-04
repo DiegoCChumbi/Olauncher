@@ -131,6 +131,7 @@ class Prefs(context: Context) {
     private val WIDGETS_JSON = "WIDGETS_JSON"
     private val MINDFUL_DELAY_APPS = "MINDFUL_DELAY_APPS"
     private val MINDFUL_DELAY_SECONDS = "MINDFUL_DELAY_SECONDS"
+    private val FONT_FAMILY = "FONT_FAMILY"
 
     private val prefs: SharedPreferences = context.getSharedPreferences(PREFS_FILENAME, 0)
 
@@ -710,4 +711,11 @@ class Prefs(context: Context) {
     var mindfulDelaySeconds: Int
         get() = prefs.getInt(MINDFUL_DELAY_SECONDS, 5)
         set(value) = prefs.edit { putInt(MINDFUL_DELAY_SECONDS, value).apply() }
+
+    var fontFamily: Int
+        get() = prefs.getInt(
+            FONT_FAMILY,
+            if (boldFont) Constants.FontFamily.REGULAR else Constants.FontFamily.LIGHT
+        )
+        set(value) = prefs.edit { putInt(FONT_FAMILY, value).apply() }
 }
